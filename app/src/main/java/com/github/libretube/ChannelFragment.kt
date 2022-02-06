@@ -23,9 +23,9 @@ class ChannelFragment : Fragment() {
 
     private var channel_id: String? = null
     private val TAG = "ChannelFragment"
-    //lateinit var recyclerView: RecyclerView
     var nextPage: String? =null
-    lateinit var channelAdapter: ChannelAdapter
+    var channelAdapter: ChannelAdapter? = null
+    var isLoading = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,7 +69,8 @@ class ChannelFragment : Fragment() {
                     Log.e(TAG, "HttpException, unexpected response")
                     return@launchWhenCreated
                 }
-                nextPage = response.nextpage!!
+                nextPage = response.nextpage
+                isLoading=false
                 runOnUiThread {
                     view.findViewById<TextView>(R.id.channel_name).text=response.name
                     view.findViewById<TextView>(R.id.channel_subs).text=response.subscriberCount.videoViews() + " subscribers"
@@ -86,7 +87,8 @@ class ChannelFragment : Fragment() {
                             if (scrollView.getChildAt(0).bottom
                                 == (scrollView.height + scrollView.scrollY)) {
                                 //scroll view is at bottom
-                                if(nextPage!=null){
+                                if(nextPage!=null && !isLoading){
+                                    isLoading=true
                                     fetchNextPage()
                                 }
 
@@ -114,7 +116,8 @@ class ChannelFragment : Fragment() {
                     return@launchWhenCreated
                 }
                 nextPage = response.nextpage
-                channelAdapter.updateItems(response.relatedStreams!!)
+                channelAdapter?.updateItems(response.relatedStreams!!)
+                isLoading=false
 
             }
         }
@@ -127,7 +130,10 @@ class ChannelFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-
+        val scrollView = view?.findViewById<ScrollView>(R.id.channel_scrollView)
+        scrollView?.viewTreeObserver?.removeOnScrollChangedListener {
+        }
+        channelAdapter=null
         view?.findViewById<RecyclerView>(R.id.channel_recView)?.adapter=null
         super.onDestroyView()
     }
